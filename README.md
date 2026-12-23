@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Beat My Games
 
 <p align="center">
@@ -85,3 +86,7 @@ docs/              ícone e capturas do README
 ## Licença
 
 Este projeto ainda não tem uma licença publicada. Sem um arquivo `LICENSE`, o código permanece com todos os direitos reservados.
+=======
+# BeatMyGames
+Organize sua biblioteca de jogos no Android: Jogando, Backlog e Beat, com capas, busca e dados só no aparelho.
+>>>>>>> 7afd241b5104fb51010ff48824c42558eec82ea8
