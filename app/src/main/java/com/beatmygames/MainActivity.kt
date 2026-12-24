@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             BeatMyGamesTheme {
                 val viewModel: ShelfViewModel = viewModel(
-                    factory = ShelfViewModel.factory(repository)
+                    factory = ShelfViewModel.factory(application, repository)
                 )
                 BeatMyGamesApp(viewModel)
             }

@@ -1,4 +1,3 @@
-
 # Beat My Games
 
 <p align="center">
@@ -10,6 +9,10 @@ Beat My Games é um app Android para organizar a biblioteca de jogos no próprio
 Cada jogo tem título, plataforma, status, observação e capa. A capa pode vir da galeria, da câmera ou da busca automática na Steam e na Wikipedia. Jogos pausados continuam em Jogando. Os títulos aparecem em ordem alfabética, em grade ou em lista.
 
 A biblioteca, as capas e as observações ficam só no armazenamento local. A internet é usada apenas na busca de capas.
+
+O app segue o idioma do aparelho. Há textos em português, inglês, espanhol, alemão, francês, italiano, japonês, coreano, chinês simplificado, russo, holandês e polonês.
+
+Versão atual: **1.1**. O APK está nos [Releases](https://github.com/SimaoAlisson/BeatMyGames/releases).
 
 ## Capturas
 
@@ -23,13 +26,16 @@ A biblioteca, as capas e as observações ficam só no armazenamento local. A in
 
 - Abas Jogando, Backlog e Beat
 - Visualização em grade ou lista
-- Busca por título, plataforma ou observação
+- Busca por título, plataforma, observação ou link salvo
 - Filtro por plataforma
 - Cadastro com título, plataforma, status, observação e capa
 - Capa pela galeria, câmera ou busca automática
 - Busca de capas na Steam e na Wikipedia
 - Status Pausado, que continua na aba Jogando
 - Ações para começar, pausar, retomar, finalizar, dropar e editar
+- Interface em vários idiomas, conforme o idioma do aparelho
+- Toque longo no jogo para abrir a página, com avaliação, notas e links de download
+- Links de hospedagem salvos na biblioteca, com cópia, abertura e endereços reserva
 
 ## Requisitos
 
@@ -71,7 +77,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 A biblioteca usa Room e fica no banco local `beat_my_games.db`. As capas são gravadas em WebP ou JPEG no armazenamento interno do app.
 
-A busca de capas precisa de internet. O app consulta a loja da Steam e a Wikipedia em inglês e português, e a pessoa escolhe a imagem antes de salvar.
+A busca de capas precisa de internet. O app consulta a loja da Steam e a Wikipedia em inglês, português e no idioma do aparelho, e a pessoa escolhe a imagem antes de salvar.
 
 ## Estrutura
 
@@ -86,6 +92,3 @@ docs/              ícone e capturas do README
 ## Licença
 
 Este projeto ainda não tem uma licença publicada. Sem um arquivo `LICENSE`, o código permanece com todos os direitos reservados.
-=======
-# BeatMyGames
-Organize sua biblioteca de jogos no Android: Jogando, Backlog e Beat, com capas, busca e dados só no aparelho.

@@ -1,10 +1,14 @@
 package com.beatmygames.ui
 
+import android.app.Application
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.StringRes
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.beatmygames.R
 import com.beatmygames.data.CoverCandidate
 import com.beatmygames.data.Game
 import com.beatmygames.data.GameRepository
@@ -21,12 +25,14 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 class ShelfViewModel(
+    application: Application,
     private val repository: GameRepository
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
     private data class Controls(
         val tab: ShelfTab = ShelfTab.PLAYING,
         val selectedGameId: Long? = null,
+        val page: GamePageState? = null,
         val editor: EditorState? = null,
         val message: UiMessage? = null,
         val pendingDropId: Long? = null,
@@ -44,6 +50,7 @@ class ShelfViewModel(
                 games = games,
                 tab = current.tab,
                 selectedGameId = current.selectedGameId,
+                page = current.page,
                 editor = current.editor,
                 message = current.message,
                 pendingDropId = current.pendingDropId,
@@ -71,11 +78,93 @@ class ShelfViewModel(
     }
 
     fun openGame(id: Long) {
-        controls.update { it.copy(selectedGameId = id) }
+        controls.update { it.copy(selectedGameId = id, page = null) }
     }
 
     fun closeGame() {
         controls.update { it.copy(selectedGameId = null, pendingDropId = null) }
+    }
+
+    fun openGamePage(game: Game) {
+        controls.update {
+            it.copy(
+                selectedGameId = null,
+                page = GamePageState(
+                    gameId = game.id,
+                    notes = game.notes,
+                    rating = game.rating,
+                    downloadUrl = game.downloadUrl,
+                    backupLinks = game.backupLinks
+                )
+            )
+        }
+    }
+
+    fun closeGamePage() {
+        controls.update { it.copy(page = null) }
+    }
+
+    fun updateGamePage(page: GamePageState) {
+        controls.update { current ->
+            if (current.page == null) current else current.copy(page = page)
+        }
+    }
+
+    fun saveGamePage() {
+        val page = controls.value.page ?: return
+        if (page.saving) return
+        val download = page.downloadUrl.trim()
+        val normalizedDownload = if (download.isEmpty()) "" else normalizePageUrl(download)
+        if (download.isNotEmpty() && normalizedDownload == null) {
+            updateGamePage(page.copy(linkError = true))
+            postMessage(R.string.link_invalid)
+            return
+        }
+        val pendingBackup = page.newBackupLink.trim()
+        val extra = if (pendingBackup.isEmpty()) {
+            page.backupLinks
+        } else {
+            val normalizedBackup = normalizePageUrl(pendingBackup)
+            if (normalizedBackup == null) {
+                updateGamePage(page.copy(linkError = true))
+                postMessage(R.string.link_invalid)
+                return
+            }
+            (page.backupLinks.lineSequence().map { it.trim() }.filter { it.isNotEmpty() } + normalizedBackup)
+                .distinct()
+                .joinToString("\n")
+        }
+        viewModelScope.launch {
+            updateGamePage(page.copy(saving = true, linkError = false))
+            try {
+                repository.updatePage(
+                    id = page.gameId,
+                    notes = page.notes,
+                    rating = page.rating,
+                    downloadUrl = normalizedDownload.orEmpty(),
+                    backupLinks = extra
+                )
+                controls.update {
+                    it.copy(
+                        page = null,
+                        message = UiMessage(System.nanoTime(), text(R.string.game_page_saved))
+                    )
+                }
+            } catch (thrown: Throwable) {
+                Log.e(TAG, "Falha ao salvar a página do jogo", thrown)
+                val current = controls.value.page
+                if (current != null) updateGamePage(current.copy(saving = false))
+                postMessage(R.string.save_failed)
+            }
+        }
+    }
+
+    fun notifyLinkCopied() {
+        postMessage(R.string.link_copied)
+    }
+
+    fun notifyInvalidLink() {
+        postMessage(R.string.link_invalid)
     }
 
     fun openCreate() {
@@ -85,7 +174,7 @@ class ShelfViewModel(
             ShelfTab.BEAT -> GameStatus.BEATEN
         }
         controls.update {
-            it.copy(editor = EditorState(status = status), selectedGameId = null)
+            it.copy(editor = EditorState(status = status), selectedGameId = null, page = null)
         }
     }
 
@@ -94,6 +183,7 @@ class ShelfViewModel(
         controls.update {
             it.copy(
                 selectedGameId = null,
+                page = null,
                 editor = EditorState(
                     gameId = game.id,
                     title = game.title,
@@ -139,7 +229,7 @@ class ShelfViewModel(
                 }
             } catch (thrown: Throwable) {
                 Log.e(TAG, "Falha ao preparar a capa", thrown)
-                postMessage("Não foi possível usar essa imagem.")
+                postMessage(R.string.image_use_failed)
             }
         }
     }
@@ -183,7 +273,7 @@ class ShelfViewModel(
                             loading = false,
                             searched = true,
                             results = emptyList(),
-                            error = "Digite o nome do jogo para buscar a capa."
+                            error = text(R.string.cover_need_name)
                         )
                     )
                 )
@@ -210,7 +300,7 @@ class ShelfViewModel(
                                 loading = false,
                                 results = results,
                                 error = if (results.isEmpty()) {
-                                    "Nenhuma capa encontrada. Tente outro nome."
+                                    text(R.string.cover_none_found)
                                 } else {
                                     null
                                 }
@@ -228,7 +318,7 @@ class ShelfViewModel(
                             coverSearch = currentSearch.copy(
                                 loading = false,
                                 results = emptyList(),
-                                error = "Não foi possível buscar capas agora. Confira a internet."
+                                error = text(R.string.cover_search_failed)
                             )
                         )
                     )
@@ -273,7 +363,7 @@ class ShelfViewModel(
                         editor = current.copy(
                             coverSearch = currentSearch.copy(
                                 applyingId = null,
-                                error = "Não foi possível usar essa capa. Tente outra."
+                                error = text(R.string.cover_use_failed)
                             )
                         )
                     )
@@ -328,13 +418,13 @@ class ShelfViewModel(
                     )
                 )
                 controls.update {
-                    it.copy(editor = null, message = UiMessage(System.nanoTime(), "Jogo salvo."))
+                    it.copy(editor = null, message = UiMessage(System.nanoTime(), text(R.string.game_saved)))
                 }
             } catch (thrown: Throwable) {
                 Log.e(TAG, "Falha ao salvar jogo", thrown)
                 val current = controls.value.editor
                 if (current != null) updateEditor(current.copy(saving = false))
-                postMessage("Não foi possível salvar.")
+                postMessage(R.string.save_failed)
             }
         }
     }
@@ -342,16 +432,16 @@ class ShelfViewModel(
     fun setStatus(game: Game, status: GameStatus) {
         viewModelScope.launch {
             repository.updateStatus(game.id, status)
-            val text = when (status) {
-                GameStatus.PAUSED -> "Pausado. Continua em Jogando."
-                GameStatus.BEATEN -> "Finalizado. Foi para Beat."
-                GameStatus.PLAYING -> "Agora está em Jogando."
-                GameStatus.BACKLOG -> "De volta para a backlog."
+            val message = when (status) {
+                GameStatus.PAUSED -> text(R.string.status_paused_msg)
+                GameStatus.BEATEN -> text(R.string.status_beaten_msg)
+                GameStatus.PLAYING -> text(R.string.status_playing_msg)
+                GameStatus.BACKLOG -> text(R.string.status_backlog_msg)
             }
             controls.update {
                 it.copy(
                     selectedGameId = null,
-                    message = UiMessage(System.nanoTime(), text)
+                    message = UiMessage(System.nanoTime(), message)
                 )
             }
         }
@@ -373,7 +463,8 @@ class ShelfViewModel(
                 it.copy(
                     pendingDropId = null,
                     selectedGameId = null,
-                    message = UiMessage(System.nanoTime(), "Jogo removido.")
+                    page = null,
+                    message = UiMessage(System.nanoTime(), text(R.string.game_removed))
                 )
             }
         }
@@ -383,18 +474,32 @@ class ShelfViewModel(
         controls.update { it.copy(message = null) }
     }
 
-    private fun postMessage(text: String) {
-        controls.update { it.copy(message = UiMessage(System.nanoTime(), text)) }
+    private fun postMessage(@StringRes id: Int) {
+        controls.update { it.copy(message = UiMessage(System.nanoTime(), text(id))) }
+    }
+
+    private fun text(@StringRes id: Int): String = getApplication<Application>().getString(id)
+
+    private fun normalizePageUrl(raw: String): String? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed.contains(' ')) return null
+        val withScheme = when {
+            trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            else -> "https://$trimmed"
+        }
+        val host = withScheme.substringAfter("://").substringBefore('/').substringBefore('?')
+        return if (host.contains('.')) withScheme else null
     }
 
     companion object {
         private const val TAG = "BeatMyGames"
 
-        fun factory(repository: GameRepository): ViewModelProvider.Factory =
+        fun factory(application: Application, repository: GameRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return ShelfViewModel(repository) as T
+                    return ShelfViewModel(application, repository) as T
                 }
             }
     }

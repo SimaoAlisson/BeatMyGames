@@ -16,9 +16,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.beatmygames.R
 import coil.request.ImageRequest
 import com.beatmygames.data.CoverStorage
 import com.beatmygames.ui.theme.ShelfColors
@@ -68,7 +70,7 @@ fun CoverImage(
                         }
                     }
                     .build(),
-                contentDescription = "Capa de $title",
+                contentDescription = stringResource(R.string.cover_of, title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )

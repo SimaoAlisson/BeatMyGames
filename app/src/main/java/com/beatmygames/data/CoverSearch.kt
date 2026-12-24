@@ -9,6 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 data class CoverCandidate(
     val id: String,
@@ -20,52 +21,75 @@ data class CoverCandidate(
 
 class CoverSearch {
 
-    suspend fun search(rawQuery: String): List<CoverCandidate> = withContext(Dispatchers.IO) {
-        val query = rawQuery.trim()
-        if (query.length < 2) return@withContext emptyList()
+    suspend fun search(rawQuery: String, locale: Locale = Locale.getDefault()): List<CoverCandidate> =
+        withContext(Dispatchers.IO) {
+            val query = rawQuery.trim()
+            if (query.length < 2) return@withContext emptyList()
 
-        coroutineScope {
-            val steam = async { runCatching { searchSteam(query) } }
-            val wikiGame = async { runCatching { searchWikipedia("en", "$query video game") } }
-            val wikiEn = async { runCatching { searchWikipedia("en", query) } }
-            val wikiPtGame = async { runCatching { searchWikipedia("pt", "$query jogo eletrônico") } }
-            val wikiPt = async { runCatching { searchWikipedia("pt", query) } }
-
-            val steamResult = steam.await()
-            val wikiGameResult = wikiGame.await()
-            val wikiEnResult = wikiEn.await()
-            val wikiPtGameResult = wikiPtGame.await()
-            val wikiPtResult = wikiPt.await()
-
-            val merged = merge(
-                query,
-                steamResult.getOrDefault(emptyList()) +
-                    wikiGameResult.getOrDefault(emptyList()) +
-                    wikiPtGameResult.getOrDefault(emptyList()) +
-                    wikiEnResult.getOrDefault(emptyList()) +
-                    wikiPtResult.getOrDefault(emptyList())
-            )
-            if (merged.isEmpty()) {
-                val attempts = listOf(
-                    steamResult,
-                    wikiGameResult,
-                    wikiEnResult,
-                    wikiPtGameResult,
-                    wikiPtResult
-                )
-                val failure = attempts.firstOrNull { it.isFailure }?.exceptionOrNull()
-                if (failure != null && attempts.all { it.isFailure }) {
-                    throw failure
+            coroutineScope {
+                val wikiLanguage = wikipediaLanguage(locale)
+                val steam = async { runCatching { searchSteam(query, locale) } }
+                val wikiGame = async { runCatching { searchWikipedia("en", "$query video game") } }
+                val wikiEn = async { runCatching { searchWikipedia("en", query) } }
+                val wikiLocalGame = async {
+                    if (wikiLanguage == "en") Result.success(emptyList())
+                    else runCatching { searchWikipedia(wikiLanguage, "$query ${gameWord(wikiLanguage)}") }
                 }
-            }
-            merged
-        }
-    }
+                val wikiLocal = async {
+                    if (wikiLanguage == "en") Result.success(emptyList())
+                    else runCatching { searchWikipedia(wikiLanguage, query) }
+                }
+                val wikiPtGame = async {
+                    if (wikiLanguage == "pt") Result.success(emptyList())
+                    else runCatching { searchWikipedia("pt", "$query jogo eletrônico") }
+                }
+                val wikiPt = async {
+                    if (wikiLanguage == "pt") Result.success(emptyList())
+                    else runCatching { searchWikipedia("pt", query) }
+                }
 
-    private fun searchSteam(query: String): List<CoverCandidate> {
+                val steamResult = steam.await()
+                val wikiGameResult = wikiGame.await()
+                val wikiEnResult = wikiEn.await()
+                val wikiLocalGameResult = wikiLocalGame.await()
+                val wikiLocalResult = wikiLocal.await()
+                val wikiPtGameResult = wikiPtGame.await()
+                val wikiPtResult = wikiPt.await()
+
+                val merged = merge(
+                    query,
+                    steamResult.getOrDefault(emptyList()) +
+                        wikiGameResult.getOrDefault(emptyList()) +
+                        wikiLocalGameResult.getOrDefault(emptyList()) +
+                        wikiPtGameResult.getOrDefault(emptyList()) +
+                        wikiEnResult.getOrDefault(emptyList()) +
+                        wikiLocalResult.getOrDefault(emptyList()) +
+                        wikiPtResult.getOrDefault(emptyList())
+                )
+                if (merged.isEmpty()) {
+                    val attempts = listOf(
+                        steamResult,
+                        wikiGameResult,
+                        wikiEnResult,
+                        wikiLocalGameResult,
+                        wikiLocalResult,
+                        wikiPtGameResult,
+                        wikiPtResult
+                    )
+                    val failure = attempts.firstOrNull { it.isFailure }?.exceptionOrNull()
+                    if (failure != null && attempts.all { it.isFailure }) {
+                        throw failure
+                    }
+                }
+                merged
+            }
+        }
+
+    private fun searchSteam(query: String, locale: Locale): List<CoverCandidate> {
         val encoded = encode(query)
+        val (language, country) = steamLocale(locale)
         val json = getJson(
-            "https://store.steampowered.com/api/storesearch/?term=$encoded&l=brazilian&cc=BR"
+            "https://store.steampowered.com/api/storesearch/?term=$encoded&l=$language&cc=$country"
         )
         val items = json.optJSONArray("items") ?: return emptyList()
         val results = mutableListOf<CoverCandidate>()
@@ -119,7 +143,7 @@ class CoverSearch {
             val candidate = CoverCandidate(
                 id = "wiki-$language-${page.optInt("pageid")}",
                 title = title,
-                subtitle = if (language == "pt") "Wikipedia PT" else "Wikipedia",
+                subtitle = if (language == "en") "Wikipedia" else "Wikipedia ${language.uppercase(Locale.ROOT)}",
                 previewUrl = preview,
                 downloadUrl = download
             )
@@ -169,7 +193,22 @@ class CoverSearch {
             "jogo eletronico",
             "jogo de",
             "vídeojogo",
-            "videojogo"
+            "videojogo",
+            "videojuego",
+            "videojuego de",
+            "computerspiel",
+            "videospiel",
+            "jeu vidéo",
+            "jeu video",
+            "videogioco",
+            "コンピュータゲーム",
+            "ビデオゲーム",
+            "비디오 게임",
+            "电子游戏",
+            "電子遊戲",
+            "компьютерная игра",
+            "videospel",
+            "gra komputerowa"
         )
         return markers.any { text.contains(it) }
     }
@@ -178,6 +217,12 @@ class CoverSearch {
         val lower = title.lowercase()
         return lower.startsWith("list of ") ||
             lower.startsWith("lista de ") ||
+            lower.startsWith("liste de ") ||
+            lower.startsWith("liste der ") ||
+            lower.startsWith("elenco di ") ||
+            lower.startsWith("lijst van ") ||
+            lower.startsWith("lista ") ||
+            lower.startsWith("список ") ||
             lower.startsWith("category:") ||
             lower.contains("soundtrack")
     }
@@ -232,4 +277,43 @@ class CoverSearch {
 
     private fun encode(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8.name())
+
+    private fun wikipediaLanguage(locale: Locale): String = when (locale.language) {
+        "zh" -> "zh"
+        else -> locale.language.ifBlank { "en" }
+    }
+
+    private fun gameWord(language: String): String = when (language) {
+        "pt" -> "jogo eletrônico"
+        "es" -> "videojuego"
+        "de" -> "Computerspiel"
+        "fr" -> "jeu vidéo"
+        "it" -> "videogioco"
+        "ja" -> "コンピュータゲーム"
+        "ko" -> "비디오 게임"
+        "zh" -> "电子游戏"
+        "ru" -> "компьютерная игра"
+        "nl" -> "computerspel"
+        "pl" -> "gra komputerowa"
+        else -> "video game"
+    }
+
+    private fun steamLocale(locale: Locale): Pair<String, String> = when (locale.language) {
+        "pt" -> "brazilian" to locale.country.ifBlank { "BR" }
+        "es" -> if (locale.country.equals("ES", ignoreCase = true)) {
+            "spanish" to "ES"
+        } else {
+            "latam" to locale.country.ifBlank { "MX" }
+        }
+        "de" -> "german" to locale.country.ifBlank { "DE" }
+        "fr" -> "french" to locale.country.ifBlank { "FR" }
+        "it" -> "italian" to locale.country.ifBlank { "IT" }
+        "ja" -> "japanese" to locale.country.ifBlank { "JP" }
+        "ko" -> "koreana" to locale.country.ifBlank { "KR" }
+        "zh" -> "schinese" to locale.country.ifBlank { "CN" }
+        "ru" -> "russian" to locale.country.ifBlank { "RU" }
+        "nl" -> "dutch" to locale.country.ifBlank { "NL" }
+        "pl" -> "polish" to locale.country.ifBlank { "PL" }
+        else -> "english" to locale.country.ifBlank { "US" }
+    }
 }

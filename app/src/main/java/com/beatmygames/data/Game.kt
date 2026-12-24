@@ -12,5 +12,8 @@ data class Game(
     val notes: String,
     val coverFileName: String?,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val rating: Int = 0,
+    val downloadUrl: String = "",
+    val backupLinks: String = ""
 )

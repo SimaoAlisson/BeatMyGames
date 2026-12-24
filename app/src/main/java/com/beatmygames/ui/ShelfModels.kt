@@ -6,10 +6,10 @@ import com.beatmygames.data.GameStatus
 import java.text.Collator
 import java.util.Locale
 
-enum class ShelfTab(val label: String) {
-    PLAYING("Jogando"),
-    BACKLOG("Backlog"),
-    BEAT("Beat")
+enum class ShelfTab {
+    PLAYING,
+    BACKLOG,
+    BEAT
 }
 
 enum class LibraryView {
@@ -42,6 +42,17 @@ data class CoverSearchState(
     val searched: Boolean = false
 )
 
+data class GamePageState(
+    val gameId: Long,
+    val notes: String = "",
+    val rating: Int = 0,
+    val downloadUrl: String = "",
+    val backupLinks: String = "",
+    val newBackupLink: String = "",
+    val saving: Boolean = false,
+    val linkError: Boolean = false
+)
+
 data class EditorState(
     val gameId: Long? = null,
     val title: String = "",
@@ -67,6 +78,7 @@ data class ShelfUiState(
     val games: List<Game> = emptyList(),
     val tab: ShelfTab = ShelfTab.PLAYING,
     val selectedGameId: Long? = null,
+    val page: GamePageState? = null,
     val editor: EditorState? = null,
     val message: UiMessage? = null,
     val pendingDropId: Long? = null,
@@ -75,6 +87,7 @@ data class ShelfUiState(
     val platformFilter: String? = null
 ) {
     val selectedGame: Game? get() = games.firstOrNull { it.id == selectedGameId }
+    val pageGame: Game? get() = games.firstOrNull { it.id == page?.gameId }
     val pendingDropGame: Game? get() = games.firstOrNull { it.id == pendingDropId }
 
     val playingCount: Int
@@ -89,7 +102,7 @@ data class ShelfUiState(
             .filter { it.status == GameStatus.BACKLOG }
         ShelfTab.BEAT -> games
             .filter { it.status == GameStatus.BEATEN }
-    }.sortedWith(alphabeticalByTitle)
+    }.sortedWith(alphabeticalByTitle())
 
     fun platformsInTab(): List<String> =
         tabGames().map { it.platform }.distinct().sortedBy { it.lowercase() }
@@ -103,18 +116,21 @@ data class ShelfUiState(
                 needle.isEmpty() ||
                     game.title.contains(needle, ignoreCase = true) ||
                     game.platform.contains(needle, ignoreCase = true) ||
-                    game.notes.contains(needle, ignoreCase = true)
+                    game.notes.contains(needle, ignoreCase = true) ||
+                    game.downloadUrl.contains(needle, ignoreCase = true) ||
+                    game.backupLinks.contains(needle, ignoreCase = true)
             }
     }
 
     companion object {
-        private val titleCollator = Collator.getInstance(Locale.forLanguageTag("pt-BR")).apply {
-            strength = Collator.PRIMARY
-        }
-
-        private val alphabeticalByTitle = Comparator<Game> { left, right ->
-            val byTitle = titleCollator.compare(left.title, right.title)
-            if (byTitle != 0) byTitle else left.id.compareTo(right.id)
+        private fun alphabeticalByTitle(): Comparator<Game> {
+            val collator = Collator.getInstance(Locale.getDefault()).apply {
+                strength = Collator.PRIMARY
+            }
+            return Comparator { left, right ->
+                val byTitle = collator.compare(left.title, right.title)
+                if (byTitle != 0) byTitle else left.id.compareTo(right.id)
+            }
         }
     }
 }

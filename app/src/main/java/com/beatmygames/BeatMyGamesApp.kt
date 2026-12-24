@@ -10,10 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.beatmygames.ui.ShelfViewModel
 import com.beatmygames.ui.detail.GameDetailSheet
+import com.beatmygames.ui.detail.GamePageScreen
 import com.beatmygames.ui.editor.EditorScreen
 import com.beatmygames.ui.home.ShelfScreen
 import com.beatmygames.ui.theme.ShelfColors
@@ -31,6 +33,8 @@ fun BeatMyGamesApp(viewModel: ShelfViewModel) {
     }
 
     val editor = state.editor
+    val page = state.page
+    val pageGame = state.pageGame
     if (editor != null) {
         EditorScreen(
             state = editor,
@@ -48,6 +52,19 @@ fun BeatMyGamesApp(viewModel: ShelfViewModel) {
             onSave = viewModel::save,
             onClose = viewModel::closeEditor
         )
+    } else if (page != null && pageGame != null) {
+        GamePageScreen(
+            game = pageGame,
+            page = page,
+            cover = viewModel.coverOf(pageGame),
+            snackbarHostState = snackbarHostState,
+            onChange = viewModel::updateGamePage,
+            onSave = viewModel::saveGamePage,
+            onCopied = viewModel::notifyLinkCopied,
+            onInvalidLink = viewModel::notifyInvalidLink,
+            onEdit = { viewModel.openEdit(pageGame) },
+            onClose = viewModel::closeGamePage
+        )
     } else {
         ShelfScreen(
             state = state,
@@ -56,6 +73,7 @@ fun BeatMyGamesApp(viewModel: ShelfViewModel) {
             onTab = viewModel::selectTab,
             onAdd = viewModel::openCreate,
             onOpen = { viewModel.openGame(it.id) },
+            onOpenPage = viewModel::openGamePage,
             onQuery = viewModel::setQuery,
             onView = viewModel::setView,
             onPlatform = viewModel::setPlatformFilter
@@ -66,6 +84,7 @@ fun BeatMyGamesApp(viewModel: ShelfViewModel) {
                 cover = viewModel.coverOf(game),
                 onDismiss = viewModel::closeGame,
                 onEdit = { viewModel.openEdit(game) },
+                onOpenPage = { viewModel.openGamePage(game) },
                 onStatus = { viewModel.setStatus(game, it) },
                 onDrop = { viewModel.askDrop(game.id) }
             )
@@ -79,16 +98,16 @@ fun BeatMyGamesApp(viewModel: ShelfViewModel) {
             titleContentColor = ShelfColors.parchment,
             textContentColor = ShelfColors.mist,
             shape = RoundedCornerShape(12.dp),
-            title = { Text("Dropar ${game.title}?") },
-            text = { Text("Ele sai da estante e a foto é apagada deste aparelho.") },
+            title = { Text(stringResource(R.string.drop_title, game.title)) },
+            text = { Text(stringResource(R.string.drop_body)) },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmDrop) {
-                    Text("Dropar", color = ShelfColors.danger)
+                    Text(stringResource(R.string.action_drop), color = ShelfColors.danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = viewModel::cancelDrop) {
-                    Text("Cancelar", color = ShelfColors.parchment)
+                    Text(stringResource(R.string.cancel), color = ShelfColors.parchment)
                 }
             }
         )

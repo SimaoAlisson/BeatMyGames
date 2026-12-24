@@ -4,7 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -70,14 +71,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beatmygames.DashboardSnackbarHost
+import com.beatmygames.R
 import com.beatmygames.data.Game
 import com.beatmygames.data.GameStatus
 import com.beatmygames.ui.LibraryView
 import com.beatmygames.ui.ShelfTab
 import com.beatmygames.ui.ShelfUiState
+import com.beatmygames.ui.localizedLabel
 import com.beatmygames.ui.components.AccentButton
 import com.beatmygames.ui.components.CoverImage
 import com.beatmygames.ui.components.DashboardBackground
@@ -98,6 +102,7 @@ fun ShelfScreen(
     onTab: (ShelfTab) -> Unit,
     onAdd: () -> Unit,
     onOpen: (Game) -> Unit,
+    onOpenPage: (Game) -> Unit,
     onQuery: (String) -> Unit,
     onView: (LibraryView) -> Unit,
     onPlatform: (String?) -> Unit
@@ -168,6 +173,7 @@ fun ShelfScreen(
                                 selectedId = state.selectedGameId,
                                 coverOf = coverOf,
                                 onOpen = onOpen,
+                                onOpenPage = onOpenPage,
                                 modifier = Modifier.weight(1f)
                             )
                             else -> GameList(
@@ -175,6 +181,7 @@ fun ShelfScreen(
                                 selectedId = state.selectedGameId,
                                 coverOf = coverOf,
                                 onOpen = onOpen,
+                                onOpenPage = onOpenPage,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -212,16 +219,12 @@ private fun ShelfHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Beat My Games",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineLarge,
                     color = ShelfColors.parchment
                 )
                 Text(
-                    text = when (tab) {
-                        ShelfTab.PLAYING -> "Jogando · $count"
-                        ShelfTab.BACKLOG -> "Backlog · $count"
-                        ShelfTab.BEAT -> "Beat · $count"
-                    },
+                    text = stringResource(R.string.tab_count, tab.localizedLabel(), count),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ShelfColors.aero
                 )
@@ -229,11 +232,11 @@ private fun ShelfHeader(
             IconTile(
                 selected = view == LibraryView.GRID,
                 onClick = { onView(LibraryView.GRID) },
-                contentDescription = "Ver em grade"
+                contentDescription = stringResource(R.string.view_grid)
             ) {
                 Icon(
                     imageVector = Icons.Filled.GridView,
-                    contentDescription = "Ver em grade",
+                    contentDescription = stringResource(R.string.view_grid),
                     tint = if (view == LibraryView.GRID) ShelfColors.ink else ShelfColors.parchment,
                     modifier = Modifier.size(20.dp)
                 )
@@ -242,11 +245,11 @@ private fun ShelfHeader(
             IconTile(
                 selected = view == LibraryView.LIST,
                 onClick = { onView(LibraryView.LIST) },
-                contentDescription = "Ver em lista"
+                contentDescription = stringResource(R.string.view_list)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ViewList,
-                    contentDescription = "Ver em lista",
+                    contentDescription = stringResource(R.string.view_list),
                     tint = if (view == LibraryView.LIST) ShelfColors.ink else ShelfColors.parchment,
                     modifier = Modifier.size(20.dp)
                 )
@@ -260,7 +263,7 @@ private fun ShelfHeader(
             value = query,
             onValueChange = onQuery,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Pesquisar na biblioteca") },
+            placeholder = { Text(stringResource(R.string.search_library)) },
             singleLine = true,
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = null, tint = ShelfColors.aero)
@@ -268,7 +271,7 @@ private fun ShelfHeader(
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { onQuery("") }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Limpar pesquisa", tint = ShelfColors.mist)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search), tint = ShelfColors.mist)
                     }
                 }
             },
@@ -292,7 +295,7 @@ private fun PlatformFilters(
             .padding(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        PlatformChip(label = "Todas", selected = selected == null, onClick = { onPlatform(null) })
+        PlatformChip(label = stringResource(R.string.filter_all), selected = selected == null, onClick = { onPlatform(null) })
         platforms.forEach { platform ->
             PlatformChip(
                 label = platform,
@@ -330,6 +333,7 @@ private fun GameGrid(
     selectedId: Long?,
     coverOf: (Game) -> File?,
     onOpen: (Game) -> Unit,
+    onOpenPage: (Game) -> Unit,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -350,7 +354,8 @@ private fun GameGrid(
                     game = game,
                     cover = coverOf(game),
                     selected = game.id == selectedId,
-                    onClick = { onOpen(game) }
+                    onClick = { onOpen(game) },
+                    onLongClick = { onOpenPage(game) }
                 )
             }
         }
@@ -363,6 +368,7 @@ private fun GameList(
     selectedId: Long?,
     coverOf: (Game) -> File?,
     onOpen: (Game) -> Unit,
+    onOpenPage: (Game) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -375,18 +381,21 @@ private fun GameList(
                 game = game,
                 cover = coverOf(game),
                 selected = game.id == selectedId,
-                onClick = { onOpen(game) }
+                onClick = { onOpen(game) },
+                onLongClick = { onOpenPage(game) }
             )
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GameTile(
     game: Game,
     cover: File?,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -406,11 +415,12 @@ private fun GameTile(
         modifier = Modifier
             .scale(scale)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(
+            .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick
             ),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -448,7 +458,7 @@ private fun GameTile(
                         tint = ShelfColors.paused,
                         modifier = Modifier.size(12.dp)
                     )
-                    Text("Pausado", color = ShelfColors.paused, fontSize = 10.sp)
+                    Text(stringResource(R.string.paused_badge), color = ShelfColors.paused, fontSize = 10.sp)
                 }
             }
         }
@@ -469,12 +479,14 @@ private fun GameTile(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GameRow(
     game: Game,
     cover: File?,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -485,11 +497,12 @@ private fun GameRow(
             .clip(RoundedCornerShape(10.dp))
             .background(Color(0x33143444))
             .tileBorder(selected = selected, hovered = hovered || pressed)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick
             )
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -519,8 +532,15 @@ private fun GameRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (game.rating > 0) {
+                Text(
+                    text = stringResource(R.string.rating_value, game.rating),
+                    color = ShelfColors.xbox,
+                    fontSize = 12.sp
+                )
+            }
             if (game.status == GameStatus.PAUSED) {
-                Text("Pausado", color = ShelfColors.paused, fontSize = 12.sp)
+                Text(stringResource(R.string.paused_badge), color = ShelfColors.paused, fontSize = 12.sp)
             } else if (game.notes.isNotBlank()) {
                 Text(
                     text = game.notes.replace('\n', ' '),
@@ -532,7 +552,7 @@ private fun GameRow(
             }
         }
         Text(
-            text = game.status.label,
+            text = game.status.localizedLabel(),
             style = MaterialTheme.typography.labelLarge,
             color = statusColor(game.status)
         )
@@ -541,16 +561,20 @@ private fun GameRow(
 
 @Composable
 private fun EmptyShelf(tab: ShelfTab, onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    val title = when (tab) {
-        ShelfTab.PLAYING -> "Nenhum jogo em andamento"
-        ShelfTab.BACKLOG -> "Nada na backlog"
-        ShelfTab.BEAT -> "Nenhum jogo zerado"
-    }
-    val body = when (tab) {
-        ShelfTab.PLAYING -> "Quando você começar um jogo, ele aparece aqui."
-        ShelfTab.BACKLOG -> "Cadastre os jogos que você ainda quer jogar."
-        ShelfTab.BEAT -> "Os jogos que você finalizar ficam aqui."
-    }
+    val title = stringResource(
+        when (tab) {
+            ShelfTab.PLAYING -> R.string.empty_playing_title
+            ShelfTab.BACKLOG -> R.string.empty_backlog_title
+            ShelfTab.BEAT -> R.string.empty_beat_title
+        }
+    )
+    val body = stringResource(
+        when (tab) {
+            ShelfTab.PLAYING -> R.string.empty_playing_body
+            ShelfTab.BACKLOG -> R.string.empty_backlog_body
+            ShelfTab.BEAT -> R.string.empty_beat_body
+        }
+    )
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -576,7 +600,7 @@ private fun EmptyShelf(tab: ShelfTab, onAdd: () -> Unit, modifier: Modifier = Mo
                 textAlign = TextAlign.Center
             )
             AccentButton(
-                text = "Adicionar jogo",
+                text = stringResource(R.string.add_game),
                 onClick = onAdd,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -587,10 +611,11 @@ private fun EmptyShelf(tab: ShelfTab, onAdd: () -> Unit, modifier: Modifier = Mo
 @Composable
 private fun EmptySearch(query: String, platform: String?, modifier: Modifier = Modifier) {
     val detail = when {
-        query.isNotBlank() && platform != null -> "Nada encontrado para \"$query\" em $platform."
-        query.isNotBlank() -> "Nada encontrado para \"$query\"."
-        platform != null -> "Nenhum jogo desta plataforma nesta estante."
-        else -> "Nenhum jogo corresponde aos filtros."
+        query.isNotBlank() && platform != null ->
+            stringResource(R.string.empty_search_query_platform, query, platform)
+        query.isNotBlank() -> stringResource(R.string.empty_search_query, query)
+        platform != null -> stringResource(R.string.empty_search_platform)
+        else -> stringResource(R.string.empty_search_filters)
     }
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
@@ -605,7 +630,7 @@ private fun EmptySearch(query: String, platform: String?, modifier: Modifier = M
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Biblioteca vazia neste filtro",
+                text = stringResource(R.string.empty_filter_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = ShelfColors.parchment,
                 textAlign = TextAlign.Center
@@ -638,19 +663,19 @@ private fun ShelfNavBar(
         ) {
             ShelfNavItem(
                 selected = tab == ShelfTab.PLAYING,
-                label = ShelfTab.PLAYING.label,
+                label = ShelfTab.PLAYING.localizedLabel(),
                 icon = Icons.Filled.PlayArrow,
                 onClick = { onTab(ShelfTab.PLAYING) }
             )
             ShelfNavItem(
                 selected = tab == ShelfTab.BACKLOG,
-                label = ShelfTab.BACKLOG.label,
+                label = ShelfTab.BACKLOG.localizedLabel(),
                 icon = Icons.Filled.Bookmark,
                 onClick = { onTab(ShelfTab.BACKLOG) }
             )
             ShelfNavItem(
                 selected = tab == ShelfTab.BEAT,
-                label = ShelfTab.BEAT.label,
+                label = ShelfTab.BEAT.localizedLabel(),
                 icon = Icons.Filled.CheckCircle,
                 onClick = { onTab(ShelfTab.BEAT) }
             )
@@ -673,19 +698,19 @@ private fun ShelfNavRail(
     ) {
         ShelfRailItem(
             selected = tab == ShelfTab.PLAYING,
-            label = ShelfTab.PLAYING.label,
+            label = ShelfTab.PLAYING.localizedLabel(),
             icon = Icons.Filled.PlayArrow,
             onClick = { onTab(ShelfTab.PLAYING) }
         )
         ShelfRailItem(
             selected = tab == ShelfTab.BACKLOG,
-            label = ShelfTab.BACKLOG.label,
+            label = ShelfTab.BACKLOG.localizedLabel(),
             icon = Icons.Filled.Bookmark,
             onClick = { onTab(ShelfTab.BACKLOG) }
         )
         ShelfRailItem(
             selected = tab == ShelfTab.BEAT,
-            label = ShelfTab.BEAT.label,
+            label = ShelfTab.BEAT.localizedLabel(),
             icon = Icons.Filled.CheckCircle,
             onClick = { onTab(ShelfTab.BEAT) }
         )

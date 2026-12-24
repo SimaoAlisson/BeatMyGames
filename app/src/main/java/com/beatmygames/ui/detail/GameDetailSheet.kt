@@ -26,13 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.beatmygames.R
 import com.beatmygames.data.Game
 import com.beatmygames.data.GameStatus
 import com.beatmygames.ui.components.AccentButton
 import com.beatmygames.ui.components.CoverImage
 import com.beatmygames.ui.components.GhostButton
 import com.beatmygames.ui.components.StatusPill
+import com.beatmygames.ui.localizedLabel
 import com.beatmygames.ui.theme.ShelfColors
 import com.beatmygames.ui.theme.statusColor
 import java.io.File
@@ -44,6 +47,7 @@ fun GameDetailSheet(
     cover: File?,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    onOpenPage: () -> Unit,
     onStatus: (GameStatus) -> Unit,
     onDrop: () -> Unit
 ) {
@@ -85,7 +89,14 @@ fun GameDetailSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = ShelfColors.mist
             )
-            StatusPill(text = game.status.label, color = statusColor(game.status))
+            StatusPill(text = game.status.localizedLabel(), color = statusColor(game.status))
+            if (game.rating > 0) {
+                Text(
+                    text = stringResource(R.string.rating_value, game.rating),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ShelfColors.xbox
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -96,12 +107,12 @@ fun GameDetailSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Observação",
+                    text = stringResource(R.string.field_notes),
                     style = MaterialTheme.typography.labelLarge,
                     color = ShelfColors.aero
                 )
                 Text(
-                    text = game.notes.ifBlank { "Sem observação" },
+                    text = game.notes.ifBlank { stringResource(R.string.no_notes) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (game.notes.isBlank()) ShelfColors.mist else ShelfColors.parchment
                 )
@@ -116,33 +127,38 @@ fun GameDetailSheet(
                 when (game.status) {
                     GameStatus.PLAYING -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GhostButton("Pausar", onClick = { onStatus(GameStatus.PAUSED) }, modifier = Modifier.weight(1f))
-                            AccentButton("Finalizar", onClick = { onStatus(GameStatus.BEATEN) }, modifier = Modifier.weight(1f))
+                            GhostButton(stringResource(R.string.action_pause), onClick = { onStatus(GameStatus.PAUSED) }, modifier = Modifier.weight(1f))
+                            AccentButton(stringResource(R.string.action_finish), onClick = { onStatus(GameStatus.BEATEN) }, modifier = Modifier.weight(1f))
                         }
-                        GhostButton("Mover para a backlog", onClick = { onStatus(GameStatus.BACKLOG) }, modifier = Modifier.fillMaxWidth())
+                        GhostButton(stringResource(R.string.action_move_backlog), onClick = { onStatus(GameStatus.BACKLOG) }, modifier = Modifier.fillMaxWidth())
                     }
                     GameStatus.PAUSED -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GhostButton("Retomar", onClick = { onStatus(GameStatus.PLAYING) }, modifier = Modifier.weight(1f))
-                            AccentButton("Finalizar", onClick = { onStatus(GameStatus.BEATEN) }, modifier = Modifier.weight(1f))
+                            GhostButton(stringResource(R.string.action_resume), onClick = { onStatus(GameStatus.PLAYING) }, modifier = Modifier.weight(1f))
+                            AccentButton(stringResource(R.string.action_finish), onClick = { onStatus(GameStatus.BEATEN) }, modifier = Modifier.weight(1f))
                         }
-                        GhostButton("Mover para a backlog", onClick = { onStatus(GameStatus.BACKLOG) }, modifier = Modifier.fillMaxWidth())
+                        GhostButton(stringResource(R.string.action_move_backlog), onClick = { onStatus(GameStatus.BACKLOG) }, modifier = Modifier.fillMaxWidth())
                     }
                     GameStatus.BACKLOG -> {
-                        AccentButton("Começar a jogar", onClick = { onStatus(GameStatus.PLAYING) }, modifier = Modifier.fillMaxWidth())
-                        GhostButton("Já zerei", onClick = { onStatus(GameStatus.BEATEN) }, modifier = Modifier.fillMaxWidth())
+                        AccentButton(stringResource(R.string.action_start), onClick = { onStatus(GameStatus.PLAYING) }, modifier = Modifier.fillMaxWidth())
+                        GhostButton(stringResource(R.string.action_already_beaten), onClick = { onStatus(GameStatus.BEATEN) }, modifier = Modifier.fillMaxWidth())
                     }
                     GameStatus.BEATEN -> {
-                        AccentButton("Jogar de novo", onClick = { onStatus(GameStatus.PLAYING) }, modifier = Modifier.fillMaxWidth())
-                        GhostButton("Mover para a backlog", onClick = { onStatus(GameStatus.BACKLOG) }, modifier = Modifier.fillMaxWidth())
+                        AccentButton(stringResource(R.string.action_play_again), onClick = { onStatus(GameStatus.PLAYING) }, modifier = Modifier.fillMaxWidth())
+                        GhostButton(stringResource(R.string.action_move_backlog), onClick = { onStatus(GameStatus.BACKLOG) }, modifier = Modifier.fillMaxWidth())
                     }
                 }
                 HorizontalDivider(color = ShelfColors.line)
+                AccentButton(
+                    text = stringResource(R.string.open_game_page),
+                    onClick = onOpenPage,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 TextButton(onClick = onDrop, modifier = Modifier.fillMaxWidth()) {
-                    Text("Dropar", color = ShelfColors.danger)
+                    Text(stringResource(R.string.action_drop), color = ShelfColors.danger)
                 }
                 TextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
-                    Text("Editar", color = ShelfColors.parchment)
+                    Text(stringResource(R.string.action_edit), color = ShelfColors.parchment)
                 }
             }
         }

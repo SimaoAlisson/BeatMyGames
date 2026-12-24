@@ -104,6 +104,25 @@ class GameRepository(
         dao.update(game.copy(status = status, updatedAt = System.currentTimeMillis()))
     }
 
+    suspend fun updatePage(
+        id: Long,
+        notes: String,
+        rating: Int,
+        downloadUrl: String,
+        backupLinks: String
+    ) = withContext(Dispatchers.IO) {
+        val game = dao.getById(id) ?: return@withContext
+        dao.update(
+            game.copy(
+                notes = notes.trim(),
+                rating = rating.coerceIn(0, 5),
+                downloadUrl = downloadUrl.trim(),
+                backupLinks = backupLinks.trim(),
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun drop(id: Long) = withContext(Dispatchers.IO) {
         val game = dao.getById(id) ?: return@withContext
         dao.delete(game)

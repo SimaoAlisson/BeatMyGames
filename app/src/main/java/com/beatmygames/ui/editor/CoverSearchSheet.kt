@@ -38,7 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.beatmygames.R
 import com.beatmygames.data.CoverCandidate
 import com.beatmygames.ui.CoverSearchState
 import com.beatmygames.ui.components.CoverImage
@@ -72,9 +74,9 @@ fun CoverSearchSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Buscar capa", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.cover_search_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                text = "O app procura capas pelo nome do jogo. Toque na imagem que quiser usar.",
+                text = stringResource(R.string.cover_search_help),
                 style = MaterialTheme.typography.bodyMedium,
                 color = ShelfColors.mist
             )
@@ -82,12 +84,12 @@ fun CoverSearchSheet(
                 value = state.query,
                 onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Nome do jogo") },
+                label = { Text(stringResource(R.string.hint_game_name)) },
                 singleLine = true,
                 enabled = state.applyingId == null,
                 trailingIcon = {
                     IconButton(onClick = onSearch, enabled = state.applyingId == null && !state.loading) {
-                        Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = ShelfColors.aero)
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search), tint = ShelfColors.aero)
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -144,7 +146,7 @@ fun CoverSearchSheet(
                 }
                 state.searched -> {
                     Text(
-                        text = "Nenhuma capa encontrada. Tente outro nome.",
+                        text = stringResource(R.string.cover_none_found),
                         style = MaterialTheme.typography.bodyMedium,
                         color = ShelfColors.mist,
                         modifier = Modifier.padding(vertical = 12.dp)
@@ -152,7 +154,7 @@ fun CoverSearchSheet(
                 }
                 else -> {
                     Text(
-                        text = "Digite o nome do jogo e toque em buscar.",
+                        text = stringResource(R.string.cover_search_prompt),
                         style = MaterialTheme.typography.bodyMedium,
                         color = ShelfColors.mist,
                         modifier = Modifier.padding(vertical = 12.dp)

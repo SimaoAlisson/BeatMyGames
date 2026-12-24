@@ -35,7 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.beatmygames.R
 import com.beatmygames.ui.theme.ShelfColors
 import com.beatmygames.ui.theme.accentBrush
 
@@ -191,7 +193,7 @@ fun GlossAddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Icon(
             imageVector = Icons.Filled.Add,
-            contentDescription = "Adicionar jogo",
+            contentDescription = stringResource(R.string.add_game),
             tint = Color(0xFF102008)
         )
     }

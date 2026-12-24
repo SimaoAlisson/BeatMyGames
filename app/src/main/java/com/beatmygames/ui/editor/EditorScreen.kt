@@ -49,12 +49,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.beatmygames.DashboardSnackbarHost
+import com.beatmygames.R
 import com.beatmygames.data.CoverCandidate
 import com.beatmygames.data.GameStatus
 import com.beatmygames.ui.EditorState
 import com.beatmygames.ui.Platforms
+import com.beatmygames.ui.localizedLabel
 import com.beatmygames.ui.components.AccentButton
 import com.beatmygames.ui.components.BladeLabel
 import com.beatmygames.ui.components.CoverImage
@@ -128,12 +131,12 @@ fun EditorScreen(
                     IconButton(onClick = onClose, enabled = !state.saving) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar",
+                            contentDescription = stringResource(R.string.back),
                             tint = ShelfColors.parchment
                         )
                     }
                     Text(
-                        text = if (state.editing) "Editar jogo" else "Novo jogo",
+                        text = stringResource(if (state.editing) R.string.edit_game else R.string.new_game),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -141,7 +144,7 @@ fun EditorScreen(
                         if (state.saving) {
                             DashboardLoader(modifier = Modifier.size(18.dp))
                         } else {
-                            Text("Salvar", color = ShelfColors.xbox)
+                            Text(stringResource(R.string.save), color = ShelfColors.xbox)
                         }
                     }
                 }
@@ -155,7 +158,7 @@ fun EditorScreen(
                     corner = 10.dp
                 )
                 AccentButton(
-                    text = if (preview == null) "Buscar capa" else "Buscar outra capa",
+                    text = stringResource(if (preview == null) R.string.search_cover else R.string.search_another_cover),
                     onClick = onOpenCoverSearch,
                     enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth()
@@ -175,7 +178,7 @@ fun EditorScreen(
                             )
                         }
                     ) {
-                        Text("Galeria", color = ShelfColors.aero)
+                        Text(stringResource(R.string.gallery), color = ShelfColors.aero)
                     }
                     TextButton(
                         enabled = !state.saving,
@@ -193,7 +196,7 @@ fun EditorScreen(
                                 .padding(end = 6.dp)
                                 .size(18.dp)
                         )
-                        Text("Tirar foto", color = ShelfColors.aero)
+                        Text(stringResource(R.string.take_photo), color = ShelfColors.aero)
                     }
                 }
                 if (preview != null) {
@@ -202,7 +205,7 @@ fun EditorScreen(
                         enabled = !state.saving,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {
-                        Text("Remover capa", color = ShelfColors.danger)
+                        Text(stringResource(R.string.remove_cover), color = ShelfColors.danger)
                     }
                 }
 
@@ -210,13 +213,13 @@ fun EditorScreen(
                     value = state.title,
                     onValueChange = { onChange(state.copy(title = it.take(120), showErrors = false)) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Título") },
-                    placeholder = { Text("Nome do jogo") },
+                    label = { Text(stringResource(R.string.field_title)) },
+                    placeholder = { Text(stringResource(R.string.hint_game_name)) },
                     singleLine = true,
                     enabled = !state.saving,
                     isError = titleError,
                     supportingText = if (titleError) {
-                        { Text("Dê um nome ao jogo") }
+                        { Text(stringResource(R.string.error_title)) }
                     } else {
                         null
                     },
@@ -225,7 +228,7 @@ fun EditorScreen(
                     colors = dashboardFieldColors()
                 )
 
-                BladeLabel("Plataforma")
+                BladeLabel(stringResource(R.string.field_platform))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -256,7 +259,7 @@ fun EditorScreen(
                         selected = state.customPlatform,
                         onClick = { onChange(state.copy(customPlatform = true, showErrors = false)) },
                         enabled = !state.saving,
-                        label = { Text("Outra") },
+                        label = { Text(stringResource(R.string.platform_other)) },
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = Color(0x22143444),
                             labelColor = ShelfColors.mist,
@@ -272,12 +275,12 @@ fun EditorScreen(
                             onChange(state.copy(customPlatformText = it.take(40), showErrors = false))
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Qual plataforma?") },
+                        label = { Text(stringResource(R.string.hint_which_platform)) },
                         singleLine = true,
                         enabled = !state.saving,
                         isError = platformError,
                         supportingText = if (platformError) {
-                            { Text("Informe a plataforma") }
+                            { Text(stringResource(R.string.error_platform)) }
                         } else {
                             null
                         },
@@ -287,7 +290,7 @@ fun EditorScreen(
                     )
                 }
 
-                BladeLabel("Estante")
+                BladeLabel(stringResource(R.string.field_shelf))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     shelves.forEachIndexed { index, status ->
                         SegmentedButton(
@@ -309,7 +312,7 @@ fun EditorScreen(
                                 inactiveContainerColor = Color(0x22143444),
                                 inactiveContentColor = ShelfColors.mist
                             ),
-                            label = { Text(status.label) }
+                            label = { Text(status.localizedLabel()) }
                         )
                     }
                 }
@@ -323,9 +326,9 @@ fun EditorScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Pausado", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.status_paused), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = "Continua na aba Jogando",
+                                text = stringResource(R.string.paused_stays_playing),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ShelfColors.mist
                             )
@@ -354,8 +357,8 @@ fun EditorScreen(
                     value = state.notes,
                     onValueChange = { onChange(state.copy(notes = it.take(2000))) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Observação") },
-                    placeholder = { Text("Onde você parou, uma dica, o que achou…") },
+                    label = { Text(stringResource(R.string.field_notes)) },
+                    placeholder = { Text(stringResource(R.string.hint_notes)) },
                     minLines = 4,
                     enabled = !state.saving,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
