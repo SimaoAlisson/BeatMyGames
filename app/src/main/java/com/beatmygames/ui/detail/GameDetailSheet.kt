@@ -24,13 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.beatmygames.R
 import com.beatmygames.data.Game
 import com.beatmygames.data.GameStatus
+import com.beatmygames.data.ra.RaLoadState
 import com.beatmygames.ui.components.AccentButton
 import com.beatmygames.ui.components.CoverImage
 import com.beatmygames.ui.components.GhostButton
@@ -45,6 +45,7 @@ import java.io.File
 fun GameDetailSheet(
     game: Game,
     cover: File?,
+    ra: RaLoadState,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onOpenPage: () -> Unit,
@@ -102,7 +103,7 @@ fun GameDetailSheet(
                     .fillMaxWidth()
                     .padding(top = 8.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x33143444))
+                    .background(ShelfColors.blade.copy(alpha = 0.45f))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -117,6 +118,8 @@ fun GameDetailSheet(
                     color = if (game.notes.isBlank()) ShelfColors.mist else ShelfColors.parchment
                 )
             }
+
+            RetroAchievementsSection(state = ra, modifier = Modifier.padding(top = 8.dp))
 
             Column(
                 modifier = Modifier

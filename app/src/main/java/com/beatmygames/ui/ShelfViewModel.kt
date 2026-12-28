@@ -14,6 +14,9 @@ import com.beatmygames.data.Game
 import com.beatmygames.data.GameRepository
 import com.beatmygames.data.GameStatus
 import com.beatmygames.data.SaveGame
+import com.beatmygames.data.ra.RaLoadState
+import com.beatmygames.data.ra.RaRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,11 +25,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class ShelfViewModel(
     application: Application,
-    private val repository: GameRepository
+    private val repository: GameRepository,
+    private val raRepository: RaRepository
 ) : AndroidViewModel(application) {
 
     private data class Controls(
@@ -38,7 +43,9 @@ class ShelfViewModel(
         val pendingDropId: Long? = null,
         val query: String = "",
         val view: LibraryView = LibraryView.GRID,
-        val platformFilter: String? = null
+        val platformFilter: String? = null,
+        val socialOpen: Boolean = false,
+        val ra: RaLoadState = RaLoadState.Hidden
     )
 
     private val controls = MutableStateFlow(Controls())
@@ -56,13 +63,19 @@ class ShelfViewModel(
                 pendingDropId = current.pendingDropId,
                 query = current.query,
                 view = current.view,
-                platformFilter = current.platformFilter
+                platformFilter = current.platformFilter,
+                socialOpen = current.socialOpen,
+                ra = current.ra
             )
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShelfUiState())
 
     fun selectTab(tab: ShelfTab) {
-        controls.update { it.copy(tab = tab, platformFilter = null) }
+        controls.update { it.copy(tab = tab, platformFilter = null, socialOpen = false) }
+    }
+
+    fun openSocial() {
+        controls.update { it.copy(socialOpen = true, selectedGameId = null, page = null) }
     }
 
     fun setQuery(query: String) {
@@ -79,10 +92,14 @@ class ShelfViewModel(
 
     fun openGame(id: Long) {
         controls.update { it.copy(selectedGameId = id, page = null) }
+        viewModelScope.launch {
+            val game = state.value.games.firstOrNull { it.id == id } ?: return@launch
+            loadRetroAchievements(game)
+        }
     }
 
     fun closeGame() {
-        controls.update { it.copy(selectedGameId = null, pendingDropId = null) }
+        controls.update { it.copy(selectedGameId = null, pendingDropId = null, ra = RaLoadState.Hidden) }
     }
 
     fun openGamePage(game: Game) {
@@ -98,10 +115,42 @@ class ShelfViewModel(
                 )
             )
         }
+        loadRetroAchievements(game)
     }
 
     fun closeGamePage() {
-        controls.update { it.copy(page = null) }
+        controls.update { it.copy(page = null, ra = RaLoadState.Hidden) }
+    }
+
+    fun refreshRetroAchievements() {
+        val game = state.value.selectedGame ?: state.value.pageGame ?: return
+        loadRetroAchievements(game)
+    }
+
+    private fun loadRetroAchievements(game: Game) {
+        if (!raRepository.settings().configured) {
+            controls.update { it.copy(ra = RaLoadState.Hidden) }
+            return
+        }
+        controls.update { it.copy(ra = RaLoadState.Loading) }
+        viewModelScope.launch {
+            val next = runCatching { withContext(Dispatchers.IO) { raRepository.loadProgress(game) } }.fold(
+                onSuccess = { RaLoadState.Ready(it) },
+                onFailure = { error ->
+                    Log.e(TAG, "RetroAchievements load failed: ${error.javaClass.simpleName}: ${error.message}")
+                    val text = when (error.message) {
+                        "not_found" -> getApplication<Application>().getString(R.string.ra_not_found)
+                        "unauthorized" -> getApplication<Application>().getString(R.string.ra_invalid_key)
+                        else -> getApplication<Application>().getString(R.string.ra_failed)
+                    }
+                    RaLoadState.Message(text)
+                }
+            )
+            controls.update { current ->
+                val stillOpen = current.selectedGameId == game.id || current.page?.gameId == game.id
+                if (stillOpen) current.copy(ra = next) else current
+            }
+        }
     }
 
     fun updateGamePage(page: GamePageState) {
@@ -495,11 +544,15 @@ class ShelfViewModel(
     companion object {
         private const val TAG = "BeatMyGames"
 
-        fun factory(application: Application, repository: GameRepository): ViewModelProvider.Factory =
+        fun factory(
+            application: Application,
+            repository: GameRepository,
+            raRepository: RaRepository
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return ShelfViewModel(application, repository) as T
+                    return ShelfViewModel(application, repository, raRepository) as T
                 }
             }
     }

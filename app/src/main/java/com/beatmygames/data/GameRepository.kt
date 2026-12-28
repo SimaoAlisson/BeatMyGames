@@ -19,7 +19,9 @@ data class SaveGame(
 class GameRepository(
     private val dao: GameDao,
     private val covers: CoverStorage,
-    private val coverSearch: CoverSearch
+    private val coverSearch: CoverSearch,
+    private val onChanged: () -> Unit = {},
+    private val keepDeletedForSync: () -> Boolean = { false }
 ) {
     fun observeGames() = dao.observeAll()
 
@@ -63,7 +65,11 @@ class GameRepository(
                         notes = notes,
                         coverFileName = cover,
                         createdAt = now,
-                        updatedAt = now
+                        updatedAt = now,
+                        cloudId = java.util.UUID.randomUUID().toString(),
+                        startedAt = if (command.status == GameStatus.PLAYING || command.status == GameStatus.PAUSED) now else null,
+                        finishedAt = if (command.status == GameStatus.BEATEN) now else null,
+                        dirty = true
                     )
                 )
             } catch (thrown: Throwable) {
@@ -86,7 +92,12 @@ class GameRepository(
                         status = command.status,
                         notes = notes,
                         coverFileName = newCover,
-                        updatedAt = now
+                        updatedAt = now,
+                        cloudId = existing.cloudId ?: java.util.UUID.randomUUID().toString(),
+                        startedAt = existing.startedAt ?: if (command.status == GameStatus.PLAYING || command.status == GameStatus.PAUSED) now else null,
+                        finishedAt = if (command.status == GameStatus.BEATEN) existing.finishedAt ?: now else existing.finishedAt,
+                        dirty = true,
+                        coverRemoteUrl = if (existing.coverFileName != newCover) null else existing.coverRemoteUrl
                     )
                 )
             } catch (thrown: Throwable) {
@@ -97,11 +108,23 @@ class GameRepository(
                 covers.deletePermanent(existing.coverFileName)
             }
         }
+        onChanged()
     }
 
     suspend fun updateStatus(id: Long, status: GameStatus) = withContext(Dispatchers.IO) {
         val game = dao.getById(id) ?: return@withContext
-        dao.update(game.copy(status = status, updatedAt = System.currentTimeMillis()))
+        val now = System.currentTimeMillis()
+        dao.update(
+            game.copy(
+                status = status,
+                updatedAt = now,
+                cloudId = game.cloudId ?: java.util.UUID.randomUUID().toString(),
+                startedAt = game.startedAt ?: if (status == GameStatus.PLAYING || status == GameStatus.PAUSED) now else null,
+                finishedAt = if (status == GameStatus.BEATEN) game.finishedAt ?: now else game.finishedAt,
+                dirty = true
+            )
+        )
+        onChanged()
     }
 
     suspend fun updatePage(
@@ -118,14 +141,45 @@ class GameRepository(
                 rating = rating.coerceIn(0, 5),
                 downloadUrl = downloadUrl.trim(),
                 backupLinks = backupLinks.trim(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                cloudId = game.cloudId ?: java.util.UUID.randomUUID().toString(),
+                dirty = true
             )
         )
+        onChanged()
     }
 
     suspend fun drop(id: Long) = withContext(Dispatchers.IO) {
         val game = dao.getById(id) ?: return@withContext
-        dao.delete(game)
-        covers.deletePermanent(game.coverFileName)
+        if (keepDeletedForSync()) {
+            val now = System.currentTimeMillis()
+            dao.update(
+                game.copy(
+                    deletedAt = now,
+                    updatedAt = now,
+                    cloudId = game.cloudId ?: java.util.UUID.randomUUID().toString(),
+                    dirty = true
+                )
+            )
+        } else {
+            dao.delete(game)
+            covers.deletePermanent(game.coverFileName)
+        }
+        onChanged()
     }
+
+    suspend fun gamesForSync(): List<Game> = withContext(Dispatchers.IO) { dao.allIncludingDeleted() }
+
+    suspend fun upsertFromCloud(game: Game) = withContext(Dispatchers.IO) {
+        val existing = when {
+            game.id != 0L -> dao.getById(game.id)
+            else -> game.cloudId?.let { dao.getByCloudId(it) }
+        } ?: game.cloudId?.let { dao.getByCloudId(it) }
+        if (existing == null) {
+            dao.insert(game.copy(id = 0))
+        } else {
+            dao.update(game.copy(id = existing.id, coverFileName = game.coverFileName ?: existing.coverFileName))
+        }
+    }
+
 }

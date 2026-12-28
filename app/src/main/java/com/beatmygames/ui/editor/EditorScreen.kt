@@ -248,7 +248,7 @@ fun EditorScreen(
                             enabled = !state.saving,
                             label = { Text(preset) },
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = Color(0x22143444),
+                                containerColor = ShelfColors.blade.copy(alpha = 0.35f),
                                 labelColor = ShelfColors.mist,
                                 selectedContainerColor = ShelfColors.xbox.copy(alpha = 0.22f),
                                 selectedLabelColor = ShelfColors.parchment
@@ -261,7 +261,7 @@ fun EditorScreen(
                         enabled = !state.saving,
                         label = { Text(stringResource(R.string.platform_other)) },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color(0x22143444),
+                            containerColor = ShelfColors.blade.copy(alpha = 0.35f),
                             labelColor = ShelfColors.mist,
                             selectedContainerColor = ShelfColors.xbox.copy(alpha = 0.22f),
                             selectedLabelColor = ShelfColors.parchment
@@ -308,8 +308,8 @@ fun EditorScreen(
                             icon = {},
                             colors = SegmentedButtonDefaults.colors(
                                 activeContainerColor = ShelfColors.xbox,
-                                activeContentColor = Color(0xFF102008),
-                                inactiveContainerColor = Color(0x22143444),
+                                activeContentColor = ShelfColors.onAccent,
+                                inactiveContainerColor = ShelfColors.blade.copy(alpha = 0.35f),
                                 inactiveContentColor = ShelfColors.mist
                             ),
                             label = { Text(status.localizedLabel()) }
@@ -321,7 +321,7 @@ fun EditorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0x33143444))
+                            .background(ShelfColors.blade.copy(alpha = 0.45f))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -344,7 +344,7 @@ fun EditorScreen(
                                 )
                             },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = ShelfColors.ink,
+                                checkedThumbColor = ShelfColors.parchment,
                                 checkedTrackColor = ShelfColors.paused,
                                 uncheckedThumbColor = ShelfColors.mist,
                                 uncheckedTrackColor = ShelfColors.blade

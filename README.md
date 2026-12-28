@@ -8,11 +8,13 @@ Beat My Games é um app Android para organizar a biblioteca de jogos no próprio
 
 Cada jogo tem título, plataforma, status, observação e capa. A capa pode vir da galeria, da câmera ou da busca automática na Steam e na Wikipedia. Jogos pausados continuam em Jogando. Os títulos aparecem em ordem alfabética, em grade ou em lista.
 
-A biblioteca, as capas e as observações ficam só no armazenamento local. A internet é usada apenas na busca de capas.
+A biblioteca, as capas e as observações ficam no aparelho. A conta é opcional: sem login, o app continua funcionando offline. Com login, a biblioteca pode ser sincronizada com a API em `api/`, publicada na VPS.
+
+O RetroAchievements também é opcional. Cada pessoa conecta a própria conta e a própria chave. O passo a passo está em [Como conectar as APIs](docs/conectar-apis.md).
 
 O app segue o idioma do aparelho. Há textos em português, inglês, espanhol, alemão, francês, italiano, japonês, coreano, chinês simplificado, russo, holandês e polonês.
 
-Versão atual: **1.1**. O APK está nos [Releases](https://github.com/SimaoAlisson/BeatMyGames/releases).
+Versão atual: **1.4**. O APK está nos [Releases](https://github.com/SimaoAlisson/BeatMyGames/releases).
 
 ## Capturas
 
@@ -36,6 +38,13 @@ Versão atual: **1.1**. O APK está nos [Releases](https://github.com/SimaoAliss
 - Interface em vários idiomas, conforme o idioma do aparelho
 - Toque longo no jogo para abrir a página, com avaliação, notas e links de download
 - Links de hospedagem salvos na biblioteca, com cópia, abertura e endereços reserva
+- Conta opcional, perfil, sincronização e backup em nuvem
+- Aba Social com código de amigo, pedidos e lista de amigos
+- Biblioteca dos amigos só para visualização, com comentários nas avaliações
+- Bibliotecas compartilhadas em Jogando juntos, independentes da estante pessoal
+- Atualização remota: o app avisa quando há APK novo na VPS e instala se a pessoa aceitar
+- Configurações com tema claro ou escuro, paletas de cores e plano de fundo
+- RetroAchievements opcional, com as conquistas adquiridas em cada jogo
 
 ## Requisitos
 
@@ -49,6 +58,23 @@ Versão atual: **1.1**. O APK está nos [Releases](https://github.com/SimaoAliss
 2. Abra a pasta no Android Studio.
 3. Espere o Gradle sincronizar. O arquivo `local.properties` é criado pelo Android Studio com o caminho do SDK.
 4. Rode o app em um aparelho ou emulador.
+
+## Como conectar as APIs
+
+O guia completo está em [docs/conectar-apis.md](docs/conectar-apis.md).
+
+Resumo do RetroAchievements:
+
+1. Crie uma conta em [retroachievements.org](https://retroachievements.org).
+2. Abra o [painel de controle](https://retroachievements.org/controlpanel.php) e copie a **Web API Key**.
+3. No app, abra **Configurações**, ligue **Mostrar conquistas**, cole o usuário e a chave, e salve.
+4. Toque em um jogo retrô para ver as conquistas adquiridas.
+
+A chave fica só no aparelho. Não coloque chave de API no repositório, no `local.properties` publicado ou no APK.
+
+## Servidor local
+
+A pasta `api/` contém o backend. Copie `api/.env.example` para `api/.env`, rode `npm install` e `npm run dev` dentro de `api/`. Em produção a API fica na VPS, em `/root/sites/BeatMyGames`. Os detalhes de arquitetura, banco e endpoints estão em `api/README.md`.
 
 ## Como gerar o APK
 
@@ -86,7 +112,7 @@ app/src/main/java/com/beatmygames/
   data/          banco, capas e busca
   ui/            telas, tema e componentes
 app/src/main/res/  ícone, temas e textos
-docs/              ícone e capturas do README
+docs/              ícone, capturas e guia de conexão das APIs
 ```
 
 ## Licença

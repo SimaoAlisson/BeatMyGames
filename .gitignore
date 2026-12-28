@@ -14,3 +14,10 @@
 app/build/
 local.properties
 *.hprof
+api/node_modules/
+api/dist/
+api/.env
+api/data/
+api/uploads/
+api/releases/
+api/*.log

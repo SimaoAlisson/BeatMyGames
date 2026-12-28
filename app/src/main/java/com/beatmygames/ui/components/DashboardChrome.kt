@@ -13,7 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.beatmygames.ui.theme.LocalAppBackground
+import com.beatmygames.ui.theme.LocalShelfPalette
 import com.beatmygames.ui.theme.ShelfColors
 import com.beatmygames.ui.theme.dashboardBrush
 
@@ -22,11 +28,30 @@ fun DashboardBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val background = LocalAppBackground.current
+    val palette = LocalShelfPalette.current
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(dashboardBrush())
     ) {
+        if (background != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(background)
+                    .memoryCacheKey("${background.absolutePath}:${background.lastModified()}")
+                    .diskCacheKey("${background.absolutePath}:${background.lastModified()}")
+                    .build(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.ink.copy(alpha = if (palette.dark) 0.62f else 0.48f))
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -34,7 +59,7 @@ fun DashboardBackground(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0x554FD2E8),
+                            palette.glow,
                             Color.Transparent
                         )
                     )
@@ -44,6 +69,7 @@ fun DashboardBackground(
     }
 }
 
+@Composable
 fun Modifier.tileBorder(selected: Boolean, hovered: Boolean = false): Modifier {
     val color = when {
         selected -> ShelfColors.xbox

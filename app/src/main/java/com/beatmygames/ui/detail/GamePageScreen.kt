@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.beatmygames.DashboardSnackbarHost
 import com.beatmygames.R
 import com.beatmygames.data.Game
+import com.beatmygames.data.ra.RaLoadState
 import com.beatmygames.ui.GamePageState
 import com.beatmygames.ui.components.AccentButton
 import com.beatmygames.ui.components.BladeLabel
@@ -66,6 +67,7 @@ fun GamePageScreen(
     game: Game,
     page: GamePageState,
     cover: File?,
+    ra: RaLoadState,
     snackbarHostState: SnackbarHostState,
     onChange: (GamePageState) -> Unit,
     onSave: () -> Unit,
@@ -141,6 +143,8 @@ fun GamePageScreen(
                     color = statusColor(game.status),
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
+
+                RetroAchievementsSection(state = ra)
 
                 BladeLabel(stringResource(R.string.rating))
                 Row(
@@ -268,7 +272,7 @@ fun GamePageScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0x33143444))
+                                .background(ShelfColors.blade.copy(alpha = 0.45f))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {

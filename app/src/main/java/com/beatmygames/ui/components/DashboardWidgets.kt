@@ -57,9 +57,9 @@ fun AccentButton(
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = ShelfColors.xbox,
-            contentColor = Color(0xFF102008),
+            contentColor = ShelfColors.onAccent,
             disabledContainerColor = ShelfColors.xbox.copy(alpha = 0.4f),
-            disabledContentColor = Color(0xFF102008).copy(alpha = 0.6f)
+            disabledContentColor = ShelfColors.onAccent.copy(alpha = 0.6f)
         ),
         contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
@@ -106,8 +106,8 @@ fun dashboardFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     errorBorderColor = ShelfColors.danger,
     errorLabelColor = ShelfColors.danger,
     errorCursorColor = ShelfColors.danger,
-    focusedContainerColor = Color(0x33143444),
-    unfocusedContainerColor = Color(0x22143444)
+    focusedContainerColor = ShelfColors.blade.copy(alpha = 0.45f),
+    unfocusedContainerColor = ShelfColors.blade.copy(alpha = 0.28f)
 )
 
 @Composable
@@ -150,7 +150,7 @@ fun IconTile(
         modifier = modifier
             .size(40.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) ShelfColors.xbox else Color(0x33143444))
+            .background(if (selected) ShelfColors.xbox else ShelfColors.blade.copy(alpha = 0.45f))
             .border(
                 width = 1.dp,
                 color = if (active) ShelfColors.xbox else ShelfColors.line,
@@ -194,7 +194,7 @@ fun GlossAddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Filled.Add,
             contentDescription = stringResource(R.string.add_game),
-            tint = Color(0xFF102008)
+            tint = ShelfColors.onAccent
         )
     }
 }

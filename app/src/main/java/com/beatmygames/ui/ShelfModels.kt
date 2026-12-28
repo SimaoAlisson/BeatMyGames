@@ -3,6 +3,7 @@ package com.beatmygames.ui
 import com.beatmygames.data.CoverCandidate
 import com.beatmygames.data.Game
 import com.beatmygames.data.GameStatus
+import com.beatmygames.data.ra.RaLoadState
 import java.text.Collator
 import java.util.Locale
 
@@ -84,7 +85,9 @@ data class ShelfUiState(
     val pendingDropId: Long? = null,
     val query: String = "",
     val view: LibraryView = LibraryView.GRID,
-    val platformFilter: String? = null
+    val platformFilter: String? = null,
+    val socialOpen: Boolean = false,
+    val ra: RaLoadState = RaLoadState.Hidden
 ) {
     val selectedGame: Game? get() = games.firstOrNull { it.id == selectedGameId }
     val pageGame: Game? get() = games.firstOrNull { it.id == page?.gameId }

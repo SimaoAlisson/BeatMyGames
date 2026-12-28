@@ -15,5 +15,11 @@ data class Game(
     val updatedAt: Long,
     val rating: Int = 0,
     val downloadUrl: String = "",
-    val backupLinks: String = ""
+    val backupLinks: String = "",
+    val cloudId: String? = null,
+    val deletedAt: Long? = null,
+    val startedAt: Long? = null,
+    val finishedAt: Long? = null,
+    val dirty: Boolean = true,
+    val coverRemoteUrl: String? = null
 )

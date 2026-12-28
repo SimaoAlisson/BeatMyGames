@@ -9,11 +9,17 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface GameDao {
-    @Query("SELECT * FROM games")
+    @Query("SELECT * FROM games WHERE deletedAt IS NULL")
     fun observeAll(): Flow<List<Game>>
+
+    @Query("SELECT * FROM games")
+    suspend fun allIncludingDeleted(): List<Game>
 
     @Query("SELECT * FROM games WHERE id = :id")
     suspend fun getById(id: Long): Game?
+
+    @Query("SELECT * FROM games WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getByCloudId(cloudId: String): Game?
 
     @Insert
     suspend fun insert(game: Game): Long

@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
@@ -105,7 +107,10 @@ fun ShelfScreen(
     onOpenPage: (Game) -> Unit,
     onQuery: (String) -> Unit,
     onView: (LibraryView) -> Unit,
-    onPlatform: (String?) -> Unit
+    onPlatform: (String?) -> Unit,
+    onSocial: () -> Unit = {},
+    onAccount: () -> Unit = {},
+    socialSelected: Boolean = false
 ) {
     val games = state.visibleGames()
     val tabGames = state.tabGames()
@@ -122,7 +127,9 @@ fun ShelfScreen(
                     if (!wide) {
                         ShelfNavBar(
                             tab = state.tab,
-                            onTab = onTab
+                            socialSelected = socialSelected,
+                            onTab = onTab,
+                            onSocial = onSocial
                         )
                     }
                 }
@@ -135,7 +142,9 @@ fun ShelfScreen(
                     if (wide) {
                         ShelfNavRail(
                             tab = state.tab,
+                            socialSelected = socialSelected,
                             onTab = onTab,
+                            onSocial = onSocial,
                             onAdd = onAdd
                         )
                     }
@@ -148,7 +157,8 @@ fun ShelfScreen(
                             showAdd = !wide,
                             onAdd = onAdd,
                             onQuery = onQuery,
-                            onView = onView
+                            onView = onView,
+                            onAccount = onAccount
                         )
                         if (platforms.size > 1) {
                             PlatformFilters(
@@ -201,14 +211,15 @@ private fun ShelfHeader(
     showAdd: Boolean,
     onAdd: () -> Unit,
     onQuery: (String) -> Unit,
-    onView: (LibraryView) -> Unit
+    onView: (LibraryView) -> Unit,
+    onAccount: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0x66143444))
+            .background(ShelfColors.panel)
             .border(1.dp, ShelfColors.line, RoundedCornerShape(12.dp))
             .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -237,7 +248,7 @@ private fun ShelfHeader(
                 Icon(
                     imageVector = Icons.Filled.GridView,
                     contentDescription = stringResource(R.string.view_grid),
-                    tint = if (view == LibraryView.GRID) ShelfColors.ink else ShelfColors.parchment,
+                    tint = if (view == LibraryView.GRID) ShelfColors.onAccent else ShelfColors.parchment,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -250,7 +261,19 @@ private fun ShelfHeader(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ViewList,
                     contentDescription = stringResource(R.string.view_list),
-                    tint = if (view == LibraryView.LIST) ShelfColors.ink else ShelfColors.parchment,
+                    tint = if (view == LibraryView.LIST) ShelfColors.onAccent else ShelfColors.parchment,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconTile(
+                selected = false,
+                onClick = onAccount,
+                contentDescription = stringResource(R.string.settings_title)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.settings_title),
+                    tint = ShelfColors.parchment,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -313,7 +336,7 @@ private fun PlatformChip(label: String, selected: Boolean, onClick: () -> Unit) 
         onClick = onClick,
         label = { Text(label) },
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color(0x22143444),
+            containerColor = ShelfColors.blade.copy(alpha = 0.35f),
             labelColor = ShelfColors.mist,
             selectedContainerColor = ShelfColors.xbox.copy(alpha = 0.22f),
             selectedLabelColor = ShelfColors.parchment
@@ -447,7 +470,7 @@ private fun GameTile(
                         .align(Alignment.TopStart)
                         .padding(6.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xCC071820))
+                        .background(ShelfColors.ink.copy(alpha = 0.85f))
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -495,7 +518,7 @@ private fun GameRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0x33143444))
+            .background(ShelfColors.blade.copy(alpha = 0.45f))
             .tileBorder(selected = selected, hovered = hovered || pressed)
             .combinedClickable(
                 interactionSource = interaction,
@@ -582,7 +605,7 @@ private fun EmptyShelf(tab: ShelfTab, onAdd: () -> Unit, modifier: Modifier = Mo
                 .padding(horizontal = 32.dp)
                 .widthIn(max = 360.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x33143444))
+                .background(ShelfColors.blade.copy(alpha = 0.45f))
                 .border(1.dp, ShelfColors.line, RoundedCornerShape(12.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -624,7 +647,7 @@ private fun EmptySearch(query: String, platform: String?, modifier: Modifier = M
                 .padding(horizontal = 32.dp)
                 .widthIn(max = 360.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x33143444))
+                .background(ShelfColors.blade.copy(alpha = 0.45f))
                 .border(1.dp, ShelfColors.line, RoundedCornerShape(12.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -646,9 +669,11 @@ private fun EmptySearch(query: String, platform: String?, modifier: Modifier = M
 }
 
 @Composable
-private fun ShelfNavBar(
+fun ShelfNavBar(
     tab: ShelfTab,
-    onTab: (ShelfTab) -> Unit
+    socialSelected: Boolean = false,
+    onTab: (ShelfTab) -> Unit,
+    onSocial: () -> Unit = {}
 ) {
     Column {
         Box(
@@ -658,26 +683,32 @@ private fun ShelfNavBar(
                 .background(ShelfColors.line)
         )
         NavigationBar(
-            containerColor = Color(0xF00A1C26),
+            containerColor = ShelfColors.inkRaised.copy(alpha = 0.94f),
             tonalElevation = 0.dp
         ) {
             ShelfNavItem(
-                selected = tab == ShelfTab.PLAYING,
+                selected = !socialSelected && tab == ShelfTab.PLAYING,
                 label = ShelfTab.PLAYING.localizedLabel(),
                 icon = Icons.Filled.PlayArrow,
                 onClick = { onTab(ShelfTab.PLAYING) }
             )
             ShelfNavItem(
-                selected = tab == ShelfTab.BACKLOG,
+                selected = !socialSelected && tab == ShelfTab.BACKLOG,
                 label = ShelfTab.BACKLOG.localizedLabel(),
                 icon = Icons.Filled.Bookmark,
                 onClick = { onTab(ShelfTab.BACKLOG) }
             )
             ShelfNavItem(
-                selected = tab == ShelfTab.BEAT,
+                selected = !socialSelected && tab == ShelfTab.BEAT,
                 label = ShelfTab.BEAT.localizedLabel(),
                 icon = Icons.Filled.CheckCircle,
                 onClick = { onTab(ShelfTab.BEAT) }
+            )
+            ShelfNavItem(
+                selected = socialSelected,
+                label = stringResource(R.string.tab_social),
+                icon = Icons.Filled.People,
+                onClick = onSocial
             )
         }
     }
@@ -686,33 +717,41 @@ private fun ShelfNavBar(
 @Composable
 private fun ShelfNavRail(
     tab: ShelfTab,
+    socialSelected: Boolean,
     onTab: (ShelfTab) -> Unit,
+    onSocial: () -> Unit,
     onAdd: () -> Unit
 ) {
     NavigationRail(
         modifier = Modifier.fillMaxHeight(),
-        containerColor = Color(0xCC0A1C26),
+        containerColor = ShelfColors.inkRaised.copy(alpha = 0.88f),
         header = {
             GlossAddButton(onClick = onAdd, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
         }
     ) {
         ShelfRailItem(
-            selected = tab == ShelfTab.PLAYING,
+            selected = !socialSelected && tab == ShelfTab.PLAYING,
             label = ShelfTab.PLAYING.localizedLabel(),
             icon = Icons.Filled.PlayArrow,
             onClick = { onTab(ShelfTab.PLAYING) }
         )
         ShelfRailItem(
-            selected = tab == ShelfTab.BACKLOG,
+            selected = !socialSelected && tab == ShelfTab.BACKLOG,
             label = ShelfTab.BACKLOG.localizedLabel(),
             icon = Icons.Filled.Bookmark,
             onClick = { onTab(ShelfTab.BACKLOG) }
         )
         ShelfRailItem(
-            selected = tab == ShelfTab.BEAT,
+            selected = !socialSelected && tab == ShelfTab.BEAT,
             label = ShelfTab.BEAT.localizedLabel(),
             icon = Icons.Filled.CheckCircle,
             onClick = { onTab(ShelfTab.BEAT) }
+        )
+        ShelfRailItem(
+            selected = socialSelected,
+            label = stringResource(R.string.tab_social),
+            icon = Icons.Filled.People,
+            onClick = onSocial
         )
     }
 }
@@ -732,7 +771,7 @@ private fun androidx.compose.foundation.layout.RowScope.ShelfNavItem(
         },
         label = { Text(label) },
         colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = ShelfColors.ink,
+            selectedIconColor = ShelfColors.onAccent,
             selectedTextColor = ShelfColors.xbox,
             indicatorColor = ShelfColors.xbox,
             unselectedIconColor = ShelfColors.mist,
@@ -756,7 +795,7 @@ private fun ShelfRailItem(
         },
         label = { Text(label) },
         colors = NavigationRailItemDefaults.colors(
-            selectedIconColor = ShelfColors.ink,
+            selectedIconColor = ShelfColors.onAccent,
             selectedTextColor = ShelfColors.xbox,
             indicatorColor = ShelfColors.xbox,
             unselectedIconColor = ShelfColors.mist,
